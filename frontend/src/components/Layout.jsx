@@ -1,47 +1,19 @@
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { m } from 'framer-motion'
-import {
-  Home,
-  Trophy,
-  BarChart3,
-  ShieldCheck,
-  Sparkles,
-  Activity,
-  BrainCircuit,
-} from 'lucide-react'
-import { api } from '../services/api'
+import { House, ChartBar } from '@phosphor-icons/react'
+import { CrownEmblemIcon, DeckHandIcon, CrossedSwordsIcon } from './icons/RoyaleIcons'
 
 const navItems = [
-  { path: '/', label: 'Dashboard', shortLabel: 'Home', icon: Home },
-  { path: '/leaderboard', label: 'Deck Leaderboard', shortLabel: 'Decks', icon: Trophy },
-  { path: '/cards', label: 'Card Analytics', shortLabel: 'Cards', icon: BarChart3 },
-  { path: '/evaluator', label: 'Deck Evaluator', shortLabel: 'Builder', icon: Sparkles },
-  { path: '/matchup', label: 'Matchup Predictor', shortLabel: 'Matchup', icon: ShieldCheck },
+  { path: '/', label: 'Dashboard', shortLabel: 'Home', icon: (props) => <House weight="duotone" {...props} /> },
+  { path: '/leaderboard', label: 'Deck Leaderboard', shortLabel: 'Decks', icon: CrownEmblemIcon },
+  { path: '/cards', label: 'Card Analytics', shortLabel: 'Cards', icon: (props) => <ChartBar weight="duotone" {...props} /> },
+  { path: '/evaluator', label: 'Deck Evaluator', shortLabel: 'Builder', icon: DeckHandIcon },
+  { path: '/matchup', label: 'Matchup Predictor', shortLabel: 'Matchup', icon: CrossedSwordsIcon },
 ]
 
 export function Layout({ children }) {
   const location = useLocation()
-  const [status, setStatus] = useState({ online: false, modelLoaded: false, loading: true })
-
-  useEffect(() => {
-    api.health()
-      .then((res) => {
-        setStatus({
-          online: true,
-          modelLoaded: !!res.model_loaded,
-          loading: false,
-        })
-      })
-      .catch(() => {
-        setStatus({
-          online: false,
-          modelLoaded: false,
-          loading: false,
-        })
-      })
-  }, [])
-
   const activeItem = navItems.find((item) => item.path === location.pathname) || navItems[0]
 
   return (
@@ -49,7 +21,7 @@ export function Layout({ children }) {
       {/* Desktop Sidebar */}
       <aside
         aria-label="Primary navigation"
-        className="hidden lg:flex flex-col w-64 fixed inset-y-0 left-0 bg-[#111827] border-r border-slate-800/80 z-30 justify-between"
+        className="hidden lg:flex flex-col w-64 fixed inset-y-0 left-0 bg-[#111827] border-r border-slate-800/80 z-30"
       >
         <div>
           <Link
@@ -101,43 +73,6 @@ export function Layout({ children }) {
             })}
           </nav>
         </div>
-
-        {/* System Status Footer */}
-        <div className="p-4 border-t border-slate-800/80 bg-[#0d1320] space-y-2.5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span className="flex items-center gap-2">
-              <Activity className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-              API Server
-            </span>
-            {status.loading ? (
-              <span className="text-slate-500 font-mono text-[11px]">Checking...</span>
-            ) : status.online ? (
-              <span className="inline-flex items-center gap-1.5 text-emerald-400 font-semibold text-[11px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
-                Online
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-rose-400 font-semibold text-[11px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" aria-hidden="true" />
-                Offline
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span className="flex items-center gap-2">
-              <BrainCircuit className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-              ML Synergy
-            </span>
-            {status.loading ? (
-              <span className="text-slate-500 font-mono text-[11px]">Checking...</span>
-            ) : status.modelLoaded ? (
-              <span className="text-indigo-300 font-semibold text-[11px]">Ready</span>
-            ) : (
-              <span className="text-rose-400 font-semibold text-[11px]">Unavailable</span>
-            )}
-          </div>
-        </div>
       </aside>
 
       {/* Main Content Area */}
@@ -150,23 +85,6 @@ export function Layout({ children }) {
             <h1 className="text-base sm:text-lg font-bold text-white tracking-tight">
               {activeItem.label}
             </h1>
-          </div>
-
-          {/* Compact mobile status indicator */}
-          <div className="lg:hidden flex items-center gap-2 text-xs">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-semibold ${
-                status.online
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25'
-                  : 'bg-rose-500/10 text-rose-400 border-rose-500/25'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${status.online ? 'bg-emerald-400' : 'bg-rose-400'}`}
-                aria-hidden="true"
-              />
-              {status.loading ? 'API...' : status.online ? 'API Online' : 'API Offline'}
-            </span>
           </div>
         </header>
 
