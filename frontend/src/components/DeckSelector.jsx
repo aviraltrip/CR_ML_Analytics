@@ -1,29 +1,30 @@
 import React, { useState, useMemo } from 'react'
-import { m } from 'framer-motion'
-import { Plus, X, Search, Sparkles } from 'lucide-react'
-import { DECK_SIZE, getCardRarity } from '../utils/constants'
+import { Plus, X, Search } from 'lucide-react'
+import { DECK_SIZE, getCardRarity, RARITY_ORDER } from '../utils/constants'
 import { CardImage } from './CardImage'
+import { Panel } from './ui/Panel'
+import { Badge } from './ui/Badge'
 
 const DEFAULT_EMPTY_ARRAY = []
 const DEFAULT_EMPTY_OBJECT = {}
 
-export function DeckSelector({ 
-  label, 
-  cards = DEFAULT_EMPTY_ARRAY, 
-  setCards, 
-  availableCards = DEFAULT_EMPTY_ARRAY, 
-  cardElixirMap = DEFAULT_EMPTY_OBJECT, 
-  maxCards = DECK_SIZE, 
-  description 
+export function DeckSelector({
+  label,
+  cards = DEFAULT_EMPTY_ARRAY,
+  setCards,
+  availableCards = DEFAULT_EMPTY_ARRAY,
+  cardElixirMap = DEFAULT_EMPTY_OBJECT,
+  maxCards = DECK_SIZE,
+  description,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
+  const [rarityFilter, setRarityFilter] = useState('all')
+  const [elixirFilter, setElixirFilter] = useState('all')
 
-  
   const removeCard = (cardToRemove) => {
     setCards(cards.filter((card) => card !== cardToRemove))
   }
 
-  
   const addCard = (cardToAdd) => {
     if (cards.length >= maxCards) return
     if (!cards.includes(cardToAdd)) {
@@ -31,104 +32,154 @@ export function DeckSelector({
     }
   }
 
-  
   const filteredAvailableCards = useMemo(() => {
     return availableCards
-      .filter((card) => card.toLowerCase().includes(searchQuery.toLowerCase()))
+      .filter((card) => {
+        if (searchQuery && !card.toLowerCase().includes(searchQuery.toLowerCase())) {
+          return false
+        }
+        if (rarityFilter !== 'all' && getCardRarity(card) !== rarityFilter) {
+          return false
+        }
+        if (elixirFilter !== 'all') {
+          const cost = cardElixirMap[card] ?? 3
+          if (elixirFilter === '6+' ? cost < 6 : cost !== Number(elixirFilter)) {
+            return false
+          }
+        }
+        return true
+      })
       .sort((a, b) => a.localeCompare(b))
-  }, [availableCards, searchQuery])
+  }, [availableCards, searchQuery, rarityFilter, elixirFilter, cardElixirMap])
 
   return (
-    <div className="space-y-6">
-      
-      
-      <div className="flex items-center justify-between border-b border-slate-800/40 pb-4">
+    <div className="space-y-4">
+      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
-          <h2 className="text-lg font-black text-white uppercase tracking-tight flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-indigo-400" />
-            {label}
-          </h2>
+          <h2 className="text-sm font-bold text-white tracking-tight">{label}</h2>
           {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
         </div>
-        <span className="text-xs font-mono font-bold text-white bg-slate-900 border border-slate-800 px-3 py-1 rounded-xl">
-          {cards.length} / {maxCards} cards
-        </span>
+        <Badge variant={cards.length === maxCards ? 'success' : 'neutral'} className="font-mono tabular-nums">
+          {cards.length} / {maxCards}
+        </Badge>
       </div>
 
-      
-      <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
+      {/* Active 8-card deck slots */}
+      <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
         {Array.from({ length: maxCards }).map((_, index) => {
           const card = cards[index]
           if (card) {
             const rarity = getCardRarity(card)
             const elixir = cardElixirMap[card] || 3
             return (
-              <m.div
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                key={card}
-                className="relative group aspect-[2/3] cursor-pointer"
-                onClick={() => removeCard(card)}
-              >
-                
-                <CardImage 
-                  name={card} 
-                  rarity={rarity} 
+              <div key={card} className="relative group aspect-[2/3]">
+                <CardImage
+                  name={card}
+                  rarity={rarity}
                   elixir={elixir}
                   className="w-full h-full"
                 />
-                
-                
-                <div className="absolute inset-0 bg-red-950/80 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center border border-red-500/30">
-                  <X className="w-5 h-5 text-red-400 font-bold" />
-                </div>
-              </m.div>
-            )
-          } else {
-            return (
-              <div 
-                key={`empty-${index}`}
-                className="aspect-[2/3] rounded-xl border-2 border-dashed border-slate-800 bg-slate-950/40 flex items-center justify-center text-slate-700 hover:border-slate-700 hover:text-slate-500 transition-all duration-300"
-              >
-                <Plus className="w-5 h-5" />
+                <button
+                  type="button"
+                  onClick={() => removeCard(card)}
+                  aria-label={`Remove ${card} from deck`}
+                  title={`Remove ${card}`}
+                  className="absolute inset-0 bg-slate-950/75 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center border border-rose-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <X className="w-5 h-5 text-rose-400" aria-hidden="true" />
+                </button>
               </div>
             )
           }
+          return (
+            <div
+              key={`empty-${index}`}
+              className="aspect-[2/3] rounded-lg border border-dashed border-slate-700 bg-[#0d1320] flex items-center justify-center text-slate-600"
+              aria-label={`Empty card slot ${index + 1}`}
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+            </div>
+          )
         })}
       </div>
 
-      
-      <div className="glass-panel p-5 rounded-2xl border border-slate-800/40 space-y-4">
-        
-        
+      {/* Card database picker */}
+      <Panel elevated className="p-3.5 space-y-3">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
-            aria-label="Search deck card database"
+            type="text"
+            aria-label="Search card database"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search deck card database (e.g. Hog Rider, Zap)..."
-            className="w-full pl-10 pr-4 py-3 bg-slate-950/60 border border-slate-800/80 rounded-xl text-sm text-white placeholder-slate-500 focus:border-indigo-500/50 focus:outline-none transition-colors"
+            placeholder="Search cards (e.g. Hog Rider, Zap)..."
+            className="w-full pl-9 pr-9 py-2 bg-[#090d16] border border-slate-700/80 rounded-lg text-xs text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           />
           {searchQuery && (
-            <button 
+            <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3.5 top-3 text-slate-500 hover:text-white"
+              aria-label="Clear card search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        
-        <div className="h-64 overflow-y-auto gaming-scroll pr-1">
+        {/* Rarity & Elixir filters */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select
+            aria-label="Filter by rarity"
+            value={rarityFilter}
+            onChange={(e) => setRarityFilter(e.target.value)}
+            className="bg-[#090d16] border border-slate-700/80 rounded-md px-2.5 py-1 text-[11px] font-medium text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <option value="all">All Rarities</option>
+            {RARITY_ORDER.map((r) => (
+              <option key={r} value={r}>
+                {r.charAt(0).toUpperCase() + r.slice(1)}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by elixir cost"
+            value={elixirFilter}
+            onChange={(e) => setElixirFilter(e.target.value)}
+            className="bg-[#090d16] border border-slate-700/80 rounded-md px-2.5 py-1 text-[11px] font-medium text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <option value="all">All Elixir</option>
+            {[1, 2, 3, 4, 5].map((cost) => (
+              <option key={cost} value={String(cost)}>
+                {cost} Elixir
+              </option>
+            ))}
+            <option value="6+">6+ Elixir</option>
+          </select>
+
+          {(rarityFilter !== 'all' || elixirFilter !== 'all' || searchQuery) && (
+            <button
+              type="button"
+              onClick={() => {
+                setRarityFilter('all')
+                setElixirFilter('all')
+                setSearchQuery('')
+              }}
+              className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300 px-2 py-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            >
+              Reset filters
+            </button>
+          )}
+        </div>
+
+        <div className="h-60 overflow-y-auto tactical-scroll pr-1">
           {filteredAvailableCards.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-xs font-bold text-slate-500 uppercase tracking-widest">
-              No matching card found
+            <div className="h-full flex items-center justify-center text-xs font-medium text-slate-400">
+              No matching cards found
             </div>
           ) : (
-            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2.5">
+            <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
               {filteredAvailableCards.map((cardName) => {
                 const isSelected = cards.includes(cardName)
                 const rarity = getCardRarity(cardName)
@@ -137,17 +188,19 @@ export function DeckSelector({
                   <button
                     key={cardName}
                     type="button"
-                    onClick={() => isSelected ? removeCard(cardName) : addCard(cardName)}
-                    className={`relative rounded-xl border p-0.5 aspect-[2/3] transition-all group overflow-hidden ${
-                      isSelected 
-                        ? 'opacity-30 border-slate-800 pointer-events-auto cursor-pointer filter grayscale' 
-                        : 'border-slate-800 hover:border-indigo-500/50 hover:scale-105 active:scale-95'
+                    onClick={() => (isSelected ? removeCard(cardName) : addCard(cardName))}
+                    aria-label={isSelected ? `Remove ${cardName}` : `Add ${cardName}`}
+                    aria-pressed={isSelected}
+                    className={`relative rounded-lg aspect-[2/3] transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      isSelected
+                        ? 'opacity-35 grayscale'
+                        : 'hover:opacity-90'
                     }`}
                     title={cardName}
                   >
-                    <CardImage 
-                      name={cardName} 
-                      rarity={rarity} 
+                    <CardImage
+                      name={cardName}
+                      rarity={rarity}
                       elixir={elixir}
                       className="w-full h-full"
                     />
@@ -157,9 +210,7 @@ export function DeckSelector({
             </div>
           )}
         </div>
-
-      </div>
-
+      </Panel>
     </div>
   )
 }
