@@ -77,9 +77,10 @@ export function Leaderboard() {
     }
   }, [activeTab, minGames, executeHist, executeMl])
 
-  const rawRows = activeTab === 'historical'
-    ? histData?.leaderboard || []
-    : mlData?.model_leaderboard || []
+  const rawRows = useMemo(
+    () => (activeTab === 'historical' ? histData?.leaderboard || [] : mlData?.model_leaderboard || []),
+    [activeTab, histData, mlData]
+  )
 
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
