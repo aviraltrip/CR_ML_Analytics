@@ -129,6 +129,26 @@ export function DeckEvaluator() {
               icon={Gauge}
               title="Card Levels"
               subtitle="Adjust levels (1–16) to account for ladder level differences."
+              action={
+                <div className="flex items-center gap-1.5">
+                  {[11, 14, 15].map((preset) => (
+                    <Button
+                      key={preset}
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        const next = {}
+                        cards.forEach((c) => {
+                          next[c] = preset
+                        })
+                        setLevels(next)
+                      }}
+                    >
+                      All L{preset}
+                    </Button>
+                  ))}
+                </div>
+              }
             />
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
