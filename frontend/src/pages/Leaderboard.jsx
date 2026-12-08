@@ -1,52 +1,48 @@
-import React, { useState, useEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { m, AnimatePresence } from 'framer-motion'
-import { 
-  Trophy, 
-  BrainCircuit, 
-  Sparkles, 
-  HelpCircle,
-  TrendingUp, 
+import React, { useState, useEffect, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+  Trophy,
+  BrainCircuit,
+  Sparkles,
   Info,
-  Flame,
-  ArrowRight,
   ShieldAlert,
-  Gauge,
-  ShieldCheck
+  ShieldCheck,
+  Search,
+  X,
 } from 'lucide-react'
 import { CardImage } from '../components/CardImage'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { ErrorDisplay } from '../components/ErrorDisplay'
+import { Panel } from '../components/ui/Panel'
+import { Badge } from '../components/ui/Badge'
+import { Button } from '../components/ui/Button'
+import { SegmentedControl } from '../components/ui/SegmentedControl'
+import { EmptyState } from '../components/ui/EmptyState'
 import { useApi } from '../hooks/useApi'
 import { api } from '../services/api'
+import {
+  formatPercent,
+  getCardRarity,
+  getDeckArchetype,
+  getMetaTier,
+} from '../utils/constants'
 
+const TAB_OPTIONS = [
+  { value: 'historical', label: 'Historical (Wilson)', icon: Trophy },
+  { value: 'ml', label: 'ML-Predicted (Synergy)', icon: BrainCircuit },
+]
 
-function getDeckArchetype(avgElixir) {
-  const elixir = parseFloat(avgElixir) || 3.5
-  if (elixir < 3.0) return { archetype: 'Fast Cycle', difficulty: 'Hard', color: 'text-cyan-400' }
-  if (elixir < 3.5) return { archetype: 'Fast Control', difficulty: 'Medium', color: 'text-indigo-400' }
-  if (elixir < 4.0) return { archetype: 'Midrange Control', difficulty: 'Medium', color: 'text-yellow-500' }
-  return { archetype: 'Heavy Beatdown', difficulty: 'Easy', color: 'text-red-400' }
-}
-
-
-function getMetaTier(rank) {
-  const r = parseInt(rank) || 20
-  if (r <= 5) return { name: 'S-TIER', color: 'bg-red-500/10 text-red-400 border-red-500/30' }
-  if (r <= 12) return { name: 'A-TIER', color: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/30' }
-  return { name: 'B-TIER', color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' }
-}
-
-const formatWinRate = (val) => `${(val * 100).toFixed(1)}%`
+const ARCHETYPES = ['All', 'Fast Cycle', 'Fast Control', 'Midrange Control', 'Heavy Beatdown']
 
 export function Leaderboard() {
   const navigate = useNavigate()
-  const minGames = 5
+  const [minGames, setMinGames] = useState(5)
   const [activeTab, setActiveTab] = useState('historical')
-  
-  
+  const [searchQuery, setSearchQuery] = useState('')
+  const [archetypeFilter, setArchetypeFilter] = useState('All')
+
   const { data: allData } = useApi(() => api.getAllData())
-  const cardElixirMap = allData?.card_elixir || {}
+  const cardElixirMap = useMemo(() => allData?.card_elixir || {}, [allData])
 
   const {
     data: histData,
@@ -62,7 +58,6 @@ export function Leaderboard() {
     execute: executeMl,
   } = useApi(() => api.getModelLeaderboard(minGames), false)
 
-  
   useEffect(() => {
     if (activeTab === 'historical') {
       executeHist()
@@ -71,211 +66,224 @@ export function Leaderboard() {
     }
   }, [activeTab, minGames, executeHist, executeMl])
 
-  const activeRows = activeTab === 'historical'
+  const rawRows = activeTab === 'historical'
     ? histData?.leaderboard || []
     : mlData?.model_leaderboard || []
 
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return rawRows.filter((row) => {
+      const cardsList = row.deck ? row.deck.split(',') : []
+      if (q && !cardsList.some((c) => c.toLowerCase().includes(q))) {
+        return false
+      }
+      if (archetypeFilter !== 'All') {
+        const costs = cardsList.map((c) => cardElixirMap[c] || 3.5)
+        const avgElixir = costs.reduce((sum, val) => sum + val, 0) / (cardsList.length || 1)
+        const { archetype } = getDeckArchetype(avgElixir)
+        if (archetype !== archetypeFilter) return false
+      }
+      return true
+    })
+  }, [rawRows, searchQuery, archetypeFilter, cardElixirMap])
+
+  const isLoading = activeTab === 'historical' ? histLoading : mlLoading
+  const activeError = activeTab === 'historical' ? histError : mlError
+
   return (
-    <m.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-8"
-    >
-      
-      
-      <div className="flex justify-start">
-        
-        <div className="flex p-1 bg-slate-900/60 border border-slate-800 rounded-xl w-fit">
-          <button
-            type="button"
-            onClick={() => setActiveTab('historical')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold tracking-wider uppercase transition-all ${
-              activeTab === 'historical'
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950/50'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+    <div className="space-y-6">
+      {/* Controls Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <SegmentedControl
+          options={TAB_OPTIONS}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Leaderboard ranking mode"
+        />
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 sm:flex-initial sm:w-56">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              aria-label="Filter decks by card name"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter by card..."
+              className="w-full pl-9 pr-8 py-2 bg-[#111827] border border-slate-800 rounded-lg text-xs text-white placeholder-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear deck search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <select
+            aria-label="Filter by archetype"
+            value={archetypeFilter}
+            onChange={(e) => setArchetypeFilter(e.target.value)}
+            className="bg-[#111827] border border-slate-800 rounded-lg px-3 py-2 text-xs font-medium text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            <Trophy className="w-4 h-4" />
-            Historical (Wilson Score)
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('ml')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-bold tracking-wider uppercase transition-all ${
-              activeTab === 'ml'
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-950/50'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <BrainCircuit className="w-4 h-4" />
-            ML-Predicted (Synergy)
-          </button>
+            {ARCHETYPES.map((arc) => (
+              <option key={arc} value={arc}>
+                {arc === 'All' ? 'All Archetypes' : arc}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex items-center gap-2.5 bg-[#111827] border border-slate-800 rounded-lg px-3 py-1.5">
+            <label htmlFor="min-games-slider" className="text-xs text-slate-400 whitespace-nowrap">
+              Min games:
+            </label>
+            <input
+              id="min-games-slider"
+              type="range"
+              min="1"
+              max="30"
+              step="1"
+              value={minGames}
+              onChange={(e) => setMinGames(Number(e.target.value))}
+              className="w-20 accent-indigo-500 cursor-pointer"
+            />
+            <span className="text-xs font-mono font-semibold text-white tabular-nums w-6 text-right">
+              {minGames}
+            </span>
+          </div>
         </div>
       </div>
 
-      
-      <div className="p-4 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 flex items-start gap-3">
-        <Info className="w-5 h-5 text-indigo-400 mt-0.5 flex-shrink-0" />
-        <div className="text-xs">
-          <p className="font-semibold text-slate-200">
-            {activeTab === 'historical' 
-              ? 'Ranked using Wilson Score Confidence Interval lower bounds.' 
-              : 'Ranked using Expected Win Rates simulated by the Machine Learning Synergy model.'}
-          </p>
-          <p className="text-slate-400 mt-1">
-            {activeTab === 'historical'
-              ? 'This approach penalizes low-sample sizes (e.g. a deck with 2 wins and 0 losses is ranked lower than a deck with 35 wins and 10 losses) to provide mathematically verified meta lists.'
-              : 'Our neural/regression classifiers evaluate how the card synergies of these decks interact against all other meta decks in a simulated round-robin tournament.'}
-          </p>
-        </div>
-      </div>
+      {/* Methodology Note */}
+      <Panel className="p-3.5 flex items-start gap-3">
+        <Info className="w-4 h-4 text-indigo-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
+        <p className="text-xs text-slate-300 leading-relaxed">
+          {activeTab === 'historical'
+            ? 'Ranked by Wilson Score lower bounds to penalize low-sample flukes and surface statistically reliable ladder decks.'
+            : 'Ranked by expected win rate from round-robin ML synergy simulations across all qualifying meta decks.'}
+        </p>
+      </Panel>
 
-      
-      {(histLoading || mlLoading) && <LoadingSpinner message="Re-calculating meta rankings..." />}
+      {isLoading && <LoadingSpinner message="Loading meta deck rankings..." />}
 
-      
-      {histError && activeTab === 'historical' && (
-        <ErrorDisplay message={histError} onRetry={() => executeHist()} />
-      )}
-      {mlError && activeTab === 'ml' && (
-        <ErrorDisplay message={mlError} onRetry={() => executeMl()} />
+      {!isLoading && activeError && (
+        <ErrorDisplay
+          message={activeError}
+          onRetry={() => (activeTab === 'historical' ? executeHist() : executeMl())}
+        />
       )}
 
-      
-      <AnimatePresence mode="wait">
-        {!histLoading && !mlLoading && activeRows.length > 0 && (
-          <m.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3 }}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-6"
-          >
-            {activeRows.map((row, index) => {
-              const cardsList = row.deck?.split(',') || []
-              const rankVal = activeTab === 'historical' ? row.Rank : row.Predictive_Rank
-              
-              
-              const costs = cardsList.map(c => cardElixirMap[c] || 3.5)
-              const elixirCost = costs.reduce((sum, val) => sum + val, 0) / (cardsList.length || 1)
-              
-              const { archetype, difficulty, color: arcColor } = getDeckArchetype(elixirCost)
-              const metaTier = getMetaTier(rankVal)
+      {!isLoading && !activeError && filteredRows.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {filteredRows.map((row) => {
+            const cardsList = row.deck?.split(',') || []
+            const rankVal = activeTab === 'historical' ? row.Rank : row.Predictive_Rank
+            const costs = cardsList.map((c) => cardElixirMap[c] || 3.5)
+            const elixirCost = costs.reduce((sum, val) => sum + val, 0) / (cardsList.length || 1)
+            const { archetype, difficulty, color: arcColor } = getDeckArchetype(elixirCost)
+            const metaTier = getMetaTier(rankVal)
 
-              return (
-                <div
-                  key={row.deck + rankVal}
-                  className="glass-panel p-5 sm:p-6 rounded-2xl flex flex-col justify-between hover:scale-[1.01] transition-transform duration-300 relative border-l-4 border-l-indigo-500/60"
-                >
-                  
-                  
-                  <div className="flex justify-between items-start border-b border-slate-800/40 pb-4 mb-4">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl font-black font-mono text-indigo-400">
-                        #{rankVal}
-                      </span>
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${metaTier.color}`}>
-                            {metaTier.name}
-                          </span>
-                          <span className={`text-[10px] font-bold ${arcColor}`}>
-                            {archetype}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">
-                          Difficulty: {difficulty}
-                        </p>
+            return (
+              <Panel key={`${row.deck}-${rankVal}`} className="p-5 flex flex-col justify-between gap-4">
+                <div className="flex justify-between items-start border-b border-slate-800 pb-3.5">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl font-bold font-mono text-indigo-400 tabular-nums">
+                      #{rankVal}
+                    </span>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge variant={metaTier.variant}>{metaTier.name}</Badge>
+                        <span className={`text-xs font-semibold ${arcColor}`}>{archetype}</span>
                       </div>
-                    </div>
-
-                    
-                    <div className="text-right">
-                      {activeTab === 'historical' ? (
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-black bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                            WR: {formatWinRate(row.win_rate)}
-                          </span>
-                          <span className="text-[10px] text-slate-400 font-medium">
-                            Matches: {row.matches_played}
-                          </span>
-                          <span className="text-[9px] text-slate-500">
-                            Wilson: {parseFloat(row.wilson_score).toFixed(3)}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-black bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            Sim WR: {formatWinRate(row.simulated_win_rate)}
-                          </span>
-                          <div className="flex flex-col items-end text-[10px] text-slate-400 font-medium">
-                            <span>Actual WR: {formatWinRate(row.win_rate)}</span>
-                            <span className="text-[9px] text-slate-500 mt-0.5">{row.matches_played} matches</span>
-                          </div>
-                        </div>
-                      )}
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        Difficulty: {difficulty}
+                      </p>
                     </div>
                   </div>
 
-                  
-                  <div className="grid grid-cols-4 gap-2.5 max-w-sm">
-                    {cardsList.map((card) => (
-                      <CardImage
-                        key={card}
-                        name={card}
-                        showName={false}
-                        className="h-16 w-12"
-                      />
-                    ))}
+                  <div className="text-right tabular-nums">
+                    {activeTab === 'historical' ? (
+                      <>
+                        <Badge variant="info" className="font-mono">
+                          WR {formatPercent(row.win_rate)}
+                        </Badge>
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          {row.matches_played} matches · Wilson {parseFloat(row.wilson_score).toFixed(3)}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <Badge variant="success" className="font-mono">
+                          Sim {formatPercent(row.simulated_win_rate)}
+                        </Badge>
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          Actual {formatPercent(row.win_rate)} · {row.matches_played} matches
+                        </p>
+                      </>
+                    )}
                   </div>
-
-                  
-                  <div className="flex items-center justify-end border-t border-slate-800/30 pt-4 mt-4 text-xs font-semibold text-slate-400">
-                    
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/evaluator?deck=${encodeURIComponent(row.deck)}`)}
-                        className="flex items-center gap-1 text-[11px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors uppercase tracking-wider bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Evaluate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/matchup?deck1=${encodeURIComponent(row.deck)}`)}
-                        className="flex items-center gap-1 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors uppercase tracking-wider bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        Compare
-                      </button>
-                    </div>
-                  </div>
-
                 </div>
-              )
-            })}
-          </m.div>
-        )}
 
-        
-        {!histLoading && !mlLoading && activeRows.length === 0 && (
-          <m.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="glass-card p-12 text-center rounded-2xl border border-slate-800 max-w-lg mx-auto"
-          >
-            <ShieldAlert className="w-12 h-12 text-slate-500 mx-auto mb-4" />
-            <h3 className="text-lg font-bold text-white uppercase tracking-wider">No Decks Match Filters</h3>
-            <p className="text-slate-400 text-xs mt-2 max-w-sm mx-auto leading-relaxed">
-              No decks meet the requirement of having at least {minGames} matches played. Try lowering the match threshold slider.
-            </p>
-          </m.div>
-        )}
-      </AnimatePresence>
+                <div className="grid grid-cols-4 gap-2 max-w-sm">
+                  {cardsList.map((card) => (
+                    <CardImage
+                      key={card}
+                      name={card}
+                      rarity={getCardRarity(card)}
+                      className="h-16 w-12"
+                    />
+                  ))}
+                </div>
 
-    </m.div>
+                <div className="flex items-center justify-end gap-2 border-t border-slate-800/80 pt-3">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigate(`/evaluator?deck=${encodeURIComponent(row.deck)}`)}
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+                    Evaluate
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => navigate(`/matchup?deck1=${encodeURIComponent(row.deck)}`)}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+                    Compare
+                  </Button>
+                </div>
+              </Panel>
+            )
+          })}
+        </div>
+      )}
+
+      {!isLoading && !activeError && filteredRows.length === 0 && (
+        <EmptyState
+          icon={ShieldAlert}
+          title="No Decks Match Filters"
+          description={`No decks found with at least ${minGames} matches matching your current search and archetype filters.`}
+          action={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setMinGames(1)
+                setSearchQuery('')
+                setArchetypeFilter('All')
+              }}
+            >
+              Reset Filters
+            </Button>
+          }
+        />
+      )}
+    </div>
   )
 }
 
