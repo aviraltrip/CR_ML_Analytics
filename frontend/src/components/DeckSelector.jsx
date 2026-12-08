@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { Plus, X, Search } from 'lucide-react'
+import { Plus, X, MagnifyingGlass } from '@phosphor-icons/react'
 import { DECK_SIZE, getCardRarity, RARITY_ORDER } from '../utils/constants'
 import { CardImage } from './CardImage'
 import { Panel } from './ui/Panel'
@@ -106,7 +106,7 @@ export function DeckSelector({
       {/* Card database picker */}
       <Panel elevated className="p-3.5 space-y-3">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+          <MagnifyingGlass weight="duotone" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
           <input
             type="text"
             aria-label="Search card database"

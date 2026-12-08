@@ -1,5 +1,5 @@
 import React from 'react'
-import { Loader2 } from 'lucide-react'
+import { CircleNotch } from '@phosphor-icons/react'
 
 const SIZE_CLASSES = {
   sm: 'w-5 h-5',
@@ -14,7 +14,8 @@ export function LoadingSpinner({ message = 'Loading data...', size = 'md' }) {
       aria-live="polite"
       className="flex flex-col items-center justify-center py-12 px-4 text-center"
     >
-      <Loader2
+      <CircleNotch
+        weight="bold"
         className={`animate-spin text-indigo-400 ${SIZE_CLASSES[size] || SIZE_CLASSES.md}`}
         aria-hidden="true"
       />

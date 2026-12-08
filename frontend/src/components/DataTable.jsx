@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react'
+import { ArrowsDownUp, CaretUp, CaretDown } from '@phosphor-icons/react'
 
 export function DataTable({ columns, data, rowKey, className = '' }) {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'desc' })
@@ -66,12 +66,12 @@ export function DataTable({ columns, data, rowKey, className = '' }) {
                       <span>{col.label}</span>
                       {isSorted ? (
                         sortConfig.direction === 'asc' ? (
-                          <ArrowUp className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+                          <CaretUp weight="bold" className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
                         ) : (
-                          <ArrowDown className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+                          <CaretDown weight="bold" className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
                         )
                       ) : (
-                        <ArrowUpDown className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                        <ArrowsDownUp weight="regular" className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                       )}
                     </button>
                   ) : (

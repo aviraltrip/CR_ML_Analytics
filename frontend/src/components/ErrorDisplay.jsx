@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, RefreshCw } from 'lucide-react'
+import { WarningCircle, ArrowClockwise } from '@phosphor-icons/react'
 import { Panel } from './ui/Panel'
 import { Button } from './ui/Button'
 
@@ -10,7 +10,7 @@ export function ErrorDisplay({ message, onRetry }) {
       className="p-6 sm:p-8 text-center max-w-md mx-auto border-rose-500/30 flex flex-col items-center justify-center"
     >
       <div className="w-11 h-11 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center mb-4">
-        <AlertCircle className="w-5 h-5" aria-hidden="true" />
+        <WarningCircle weight="duotone" className="w-5 h-5" aria-hidden="true" />
       </div>
 
       <h3 className="text-base font-semibold text-white">
@@ -23,7 +23,7 @@ export function ErrorDisplay({ message, onRetry }) {
 
       {onRetry && (
         <Button variant="danger" size="md" onClick={onRetry}>
-          <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+          <ArrowClockwise weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
           Retry Request
         </Button>
       )}
