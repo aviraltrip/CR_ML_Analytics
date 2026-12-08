@@ -1,24 +1,20 @@
-import React, { useState, useEffect, useMemo } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { m, AnimatePresence } from 'framer-motion'
-import { 
-  ShieldCheck, 
-  Zap, 
-  ArrowRight,
-  TrendingUp,
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import { useLocation } from 'react-router-dom'
+import {
+  Zap,
   AlertTriangle,
   RotateCcw,
-  Sparkles,
   Sword,
-  Target
+  Target,
 } from 'lucide-react'
 import { usePost, useApi } from '../hooks/useApi'
 import { api } from '../services/api'
 import { DeckSelector } from '../components/DeckSelector'
-import { WinRateGauge } from '../components/WinRateGauge'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { ErrorDisplay } from '../components/ErrorDisplay'
-import { getCardRarity } from '../utils/constants'
+import { Panel } from '../components/ui/Panel'
+import { Button } from '../components/ui/Button'
+import { formatPercent, getCardRarity } from '../utils/constants'
 import { CardImage } from '../components/CardImage'
 
 const DEFAULT_DECK_1 = [
@@ -51,26 +47,26 @@ export function MatchupPredictor() {
   const [deck2Levels, setDeck2Levels] = useState({})
   const [trophies1, setTrophies1] = useState(11500)
   const [trophies2, setTrophies2] = useState(11500)
-  
-  
+
   const { data: allData } = useApi(() => api.getAllData())
   const { data, loading, error, execute } = usePost((payload) => api.predictMatchup(payload))
 
-  const availableCardsList = useMemo(() => {
-    return allData?.card_elixir ? Object.keys(allData.card_elixir) : []
-  }, [allData])
+  const availableCardsList = useMemo(
+    () => (allData?.card_elixir ? Object.keys(allData.card_elixir) : []),
+    [allData]
+  )
 
-  const cardElixirMap = useMemo(() => {
-    return allData?.card_elixir || {}
-  }, [allData])
+  const cardElixirMap = useMemo(
+    () => allData?.card_elixir || {},
+    [allData]
+  )
 
-  const handlePredict = React.useCallback(async (d1 = deck1, d2 = deck2) => {
+  const handlePredict = useCallback(async (d1 = deck1, d2 = deck2) => {
     if (d1.length !== 8 || d2.length !== 8) return
 
-    
     const fillLevels = (deck, lvls) => {
       const resolved = {}
-      deck.forEach(c => {
+      deck.forEach((c) => {
         resolved[c] = lvls[c] !== undefined ? lvls[c] : 11
       })
       return resolved
@@ -86,7 +82,6 @@ export function MatchupPredictor() {
     })
   }, [deck1, deck2, deck1Levels, deck2Levels, trophies1, trophies2, execute])
 
-  
   useEffect(() => {
     const params = new URLSearchParams(search)
     const deck1Param = params.get('deck1')
@@ -98,7 +93,6 @@ export function MatchupPredictor() {
     }
   }, [search])
 
-  
   useEffect(() => {
     const params = new URLSearchParams(search)
     if (params.get('deck1') && availableCardsList.length > 0) {
@@ -109,283 +103,241 @@ export function MatchupPredictor() {
   const winPercentage = data ? Math.round(data.win_probability * 100) : 50
 
   return (
-    <m.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-8"
-    >
-      
-      
-      <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] gap-6 items-center">
-        
-        
-        <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-blue-500/10 bg-gradient-to-b from-blue-950/10 to-transparent space-y-4">
+    <div className="space-y-6">
+      {/* Dual Deck Builders */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_auto_1fr] gap-5 items-start">
+        <Panel className="p-5 border-indigo-500/25 space-y-4">
           <DeckSelector
             label="Blue Corner (Your Deck)"
             cards={deck1}
             setCards={setDeck1}
             availableCards={availableCardsList}
             cardElixirMap={cardElixirMap}
-            description="Build your active deck to test matchup effectiveness."
+            description="Select 8 cards for your active deck."
           />
-          
-          <div className="pt-2">
-            <label htmlFor="deck1-trophies" className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+
+          <div className="pt-2 border-t border-slate-800">
+            <label htmlFor="deck1-trophies" className="block text-xs font-semibold text-slate-300 mb-2">
               Your Trophies
             </label>
             <div className="flex items-center gap-3">
               <input
                 id="deck1-trophies"
                 type="range"
-                aria-label="Your Trophies"
                 min="1000"
                 max="15000"
                 step="500"
                 value={trophies1}
                 onChange={(e) => setTrophies1(Number(e.target.value))}
-                className="flex-1 accent-indigo-500 h-1.5 bg-slate-950 rounded-lg cursor-pointer"
+                className="flex-1 accent-indigo-500 cursor-pointer"
               />
-              <span className="text-xs font-mono font-bold text-white bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg w-16 text-center">
+              <span className="text-xs font-mono font-semibold text-white bg-[#090d16] border border-slate-800 px-2.5 py-1 rounded-md w-16 text-center tabular-nums">
                 {trophies1}
               </span>
             </div>
           </div>
-        </div>
+        </Panel>
 
-        
-        <div className="flex flex-col items-center justify-center py-4">
-          <div className="relative flex items-center justify-center w-14 h-14 rounded-full bg-slate-900 border-2 border-slate-800 shadow-2xl">
-            <span className="font-display font-black text-lg italic tracking-tight text-yellow-500">VS</span>
-            <div className="absolute inset-0 bg-yellow-500/5 rounded-full blur-md animate-pulse"></div>
+        <div className="flex xl:flex-col items-center justify-center gap-2 py-2 xl:pt-24">
+          <div className="flex items-center justify-center w-11 h-11 rounded-full bg-[#1a2234] border border-slate-700">
+            <span className="font-display font-bold text-sm text-amber-400">VS</span>
           </div>
-          <div className="h-10 w-0.5 bg-gradient-to-b from-slate-800 to-transparent mt-2 hidden xl:block"></div>
         </div>
 
-        
-        <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-red-500/10 bg-gradient-to-b from-red-950/10 to-transparent space-y-4">
+        <Panel className="p-5 border-rose-500/25 space-y-4">
           <DeckSelector
             label="Red Corner (Opponent Deck)"
             cards={deck2}
             setCards={setDeck2}
             availableCards={availableCardsList}
             cardElixirMap={cardElixirMap}
-            description="Build the opponent deck you want to predict against."
+            description="Select 8 cards for the opponent deck."
           />
-          
-          <div className="pt-2">
-            <label htmlFor="deck2-trophies" className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+
+          <div className="pt-2 border-t border-slate-800">
+            <label htmlFor="deck2-trophies" className="block text-xs font-semibold text-slate-300 mb-2">
               Opponent Trophies
             </label>
             <div className="flex items-center gap-3">
               <input
                 id="deck2-trophies"
                 type="range"
-                aria-label="Opponent Trophies"
                 min="1000"
                 max="15000"
                 step="500"
                 value={trophies2}
                 onChange={(e) => setTrophies2(Number(e.target.value))}
-                className="flex-1 accent-red-500 h-1.5 bg-slate-950 rounded-lg cursor-pointer"
+                className="flex-1 accent-rose-500 cursor-pointer"
               />
-              <span className="text-xs font-mono font-bold text-white bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg w-16 text-center">
+              <span className="text-xs font-mono font-semibold text-white bg-[#090d16] border border-slate-800 px-2.5 py-1 rounded-md w-16 text-center tabular-nums">
                 {trophies2}
               </span>
             </div>
           </div>
-        </div>
-
+        </Panel>
       </div>
 
-      
-      <div className="max-w-xs mx-auto flex gap-4">
-        <button
-          type="button"
-          onClick={handlePredict}
+      {/* Action Bar */}
+      <div className="max-w-sm mx-auto flex items-center gap-3">
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => handlePredict()}
           disabled={deck1.length !== 8 || deck2.length !== 8 || loading}
-          className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 bg-indigo-600 hover:bg-indigo-500 active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black uppercase text-sm rounded-xl tracking-wider shadow-lg shadow-indigo-950/40 transition-all"
+          className="flex-1"
         >
-          <Sword className="w-4 h-4" />
+          <Sword className="w-4 h-4" aria-hidden="true" />
           Predict Matchup
-        </button>
-        {(deck1.length === 8 || deck2.length === 8) && (
-          <button 
-            type="button"
-            onClick={() => {
-              setDeck1(DEFAULT_DECK_1)
-              setDeck2(DEFAULT_DECK_2)
-            }}
-            className="p-4 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-slate-400 hover:text-white transition-all"
-            title="Reset Decks"
-          >
-            <RotateCcw className="w-5 h-5" />
-          </button>
-        )}
+        </Button>
+
+        <Button
+          variant="secondary"
+          size="icon"
+          onClick={() => {
+            setDeck1(DEFAULT_DECK_1)
+            setDeck2(DEFAULT_DECK_2)
+            setDeck1Levels({})
+            setDeck2Levels({})
+          }}
+          aria-label="Reset both decks"
+          title="Reset Decks"
+        >
+          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+        </Button>
       </div>
 
-      
-      <div className="space-y-6">
-        
+      {/* Prediction Output */}
+      <div className="space-y-5">
         {loading && (
-          <div className="glass-panel p-12 rounded-3xl flex items-center justify-center">
+          <Panel className="p-10">
             <LoadingSpinner message="Simulating deck counter-interactions and elixir pacing..." />
+          </Panel>
+        )}
+
+        {error && <ErrorDisplay message={error} onRetry={() => handlePredict()} />}
+
+        {!loading && data && (
+          <div className="space-y-5">
+            <Panel className="p-5 space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
+                <span>Blue Corner</span>
+                <span className="text-slate-200">Win Probability Split</span>
+                <span>Red Corner</span>
+              </div>
+
+              <div className="h-7 w-full rounded-lg bg-rose-600/85 overflow-hidden flex relative tabular-nums">
+                <div
+                  style={{ width: `${winPercentage}%` }}
+                  className="h-full bg-indigo-600 transition-all duration-500 flex items-center justify-end pr-3 text-xs font-mono font-bold text-white"
+                >
+                  {winPercentage}%
+                </div>
+                <div className="flex-1 flex items-center pl-3 text-xs font-mono font-bold text-white">
+                  {100 - winPercentage}%
+                </div>
+                <div className="absolute top-0 bottom-0 w-0.5 bg-white/40 left-1/2 -translate-x-1/2" aria-hidden="true" />
+              </div>
+
+              <div className="flex items-center gap-2 pt-1">
+                <Zap className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+                <span className="text-xs text-slate-300">
+                  Matchup Verdict: <strong className="text-white uppercase">{data.verdict}</strong>
+                </span>
+              </div>
+            </Panel>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <Panel className="p-5 border-emerald-500/20 space-y-3">
+                <h4 className="text-xs font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+                  <Target className="w-4 h-4" aria-hidden="true" />
+                  Matchup Advantages
+                </h4>
+
+                {data.advantages && data.advantages.length > 0 ? (
+                  <div className="space-y-2">
+                    {data.advantages.map((adv) => (
+                      <div
+                        key={adv.card}
+                        className="p-2.5 rounded-lg border border-slate-800 bg-[#1a2234] flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <CardImage name={adv.card} rarity={getCardRarity(adv.card)} className="h-10 w-8" />
+                          <span className="font-semibold text-xs text-white">{adv.card}</span>
+                        </div>
+                        <span className="text-xs font-mono font-semibold text-emerald-400 tabular-nums">
+                          +{formatPercent(adv.impact, 1)} edge
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">No notable card advantages identified.</p>
+                )}
+              </Panel>
+
+              <Panel className="p-5 border-rose-500/20 space-y-3">
+                <h4 className="text-xs font-semibold text-rose-400 uppercase tracking-wider flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                  Matchup Threats
+                </h4>
+
+                {data.disadvantages && data.disadvantages.length > 0 ? (
+                  <div className="space-y-2">
+                    {data.disadvantages.map((threat) => (
+                      <div
+                        key={threat.card}
+                        className="p-2.5 rounded-lg border border-slate-800 bg-[#1a2234] flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <CardImage name={threat.card} rarity={getCardRarity(threat.card)} className="h-10 w-8" />
+                          <span className="font-semibold text-xs text-white">{threat.card}</span>
+                        </div>
+                        <span className="text-xs font-mono font-semibold text-rose-400 tabular-nums">
+                          {formatPercent(threat.impact, 1)} drop
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-400">No critical threat counters identified.</p>
+                )}
+              </Panel>
+            </div>
+
+            {data.contributions && data.contributions.length > 0 && (
+              <Panel className="p-5 space-y-3.5">
+                <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                  Full Card Contribution Breakdown
+                </h4>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {data.contributions.map((item, index) => {
+                    const isAdvantage = item.impact >= 0
+                    return (
+                      <div
+                        key={`${item.card}-${item.owner}-${index}`}
+                        className="p-2.5 rounded-lg border border-slate-800 bg-[#1a2234] flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <CardImage name={item.card} rarity={getCardRarity(item.card)} className="h-9 w-7 flex-shrink-0" />
+                          <div className="min-w-0">
+                            <h5 className="font-semibold text-xs text-white truncate">{item.card}</h5>
+                            <span className="text-[11px] text-slate-400">{item.owner}</span>
+                          </div>
+                        </div>
+                        <span className={`text-xs font-mono font-semibold tabular-nums ${isAdvantage ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {isAdvantage ? '+' : ''}{formatPercent(item.impact, 1)}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </Panel>
+            )}
           </div>
         )}
-
-        {error && <ErrorDisplay message={error} />}
-
-        <AnimatePresence>
-          {!loading && data && (
-            <m.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -15 }}
-              transition={{ duration: 0.3 }}
-              className="space-y-6"
-            >
-              
-              
-              <div className="glass-panel p-6 rounded-3xl relative overflow-hidden">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
-                  <span>Your Deck (Blue Corner)</span>
-                  <span>Matchup Win Rate Split</span>
-                  <span>Opponent Deck (Red Corner)</span>
-                </div>
-
-                
-                <div className="h-6 w-full rounded-full bg-red-600/80 overflow-hidden flex relative shadow-inner">
-                  <m.div 
-                    layout
-                    initial={{ width: '50%' }}
-                    animate={{ width: `${winPercentage}%` }}
-                    transition={{ duration: 1.2, ease: 'easeOut' }}
-                    className="h-full bg-blue-600/90 shadow-[inset_0_2px_4px_rgba(255,255,255,0.15)] flex items-center justify-end pr-4 text-xs font-mono font-black text-white"
-                  >
-                    {winPercentage}%
-                  </m.div>
-                  <div className="flex-1 flex items-center pl-4 text-xs font-mono font-black text-white">
-                    {100 - winPercentage}%
-                  </div>
-                  
-                  <div className="absolute top-0 bottom-0 w-1 bg-white left-[50%] -translate-x-1/2 opacity-30"></div>
-                </div>
-
-                <div className="flex items-center justify-between mt-4">
-                  <div className="flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-indigo-400" />
-                    <span className="text-xs font-bold text-slate-300">
-                      Matchup Verdict: <strong className="text-white uppercase">{data.verdict}</strong>
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                    Model Confidence: High
-                  </span>
-                </div>
-              </div>
-
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                
-                <div className="glass-panel p-6 rounded-2xl border border-emerald-500/10 space-y-4">
-                  <h4 className="text-xs font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-2">
-                    <Target className="w-4 h-4" />
-                    Matchup Advantages
-                  </h4>
-                  
-                  {data.advantages && data.advantages.length > 0 ? (
-                    <div className="space-y-2.5">
-                      {data.advantages.map((adv) => (
-                        <div 
-                          key={adv.card}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-950/40 flex items-center justify-between gap-4"
-                        >
-                          <div className="flex items-center gap-3">
-                            <CardImage name={adv.card} rarity={getCardRarity(adv.card)} className="h-10 w-8" />
-                            <span className="font-bold text-xs text-white">{adv.card}</span>
-                          </div>
-                          <span className="text-xs font-mono font-bold text-emerald-400">
-                            +{(adv.impact * 100).toFixed(1)}% edge
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-500">No notable card advantages identified in this matchup.</p>
-                  )}
-                </div>
-
-                
-                <div className="glass-panel p-6 rounded-2xl border border-red-500/10 space-y-4">
-                  <h4 className="text-xs font-bold text-red-400 uppercase tracking-widest flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4" />
-                    Matchup Threats
-                  </h4>
-                  
-                  {data.disadvantages && data.disadvantages.length > 0 ? (
-                    <div className="space-y-2.5">
-                      {data.disadvantages.map((threat) => (
-                        <div 
-                          key={threat.card}
-                          className="p-3 rounded-xl border border-slate-800 bg-slate-950/40 flex items-center justify-between gap-4"
-                        >
-                          <div className="flex items-center gap-3">
-                            <CardImage name={threat.card} rarity={getCardRarity(threat.card)} className="h-10 w-8" />
-                            <span className="font-bold text-xs text-white">{threat.card}</span>
-                          </div>
-                          <span className="text-xs font-mono font-bold text-red-400">
-                            {(threat.impact * 100).toFixed(1)}% drop
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-slate-500">No critical threat counters identified in this matchup.</p>
-                  )}
-                </div>
-
-              </div>
-
-              
-              {data.contributions && data.contributions.length > 0 && (
-                <div className="glass-panel p-6 rounded-2xl">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
-                    Full Card Contribution Breakdown
-                  </h4>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {data.contributions.map((item, index) => {
-                      const isAdvantage = item.impact >= 0
-                      const cardRarity = getCardRarity(item.card)
-                      return (
-                        <div 
-                          key={`${item.card}-${index}`}
-                          className="p-3 rounded-xl border border-slate-800/80 bg-slate-950/20 flex items-center justify-between gap-4"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <CardImage name={item.card} rarity={cardRarity} className="h-9 w-7" />
-                            <div>
-                              <h5 className="font-bold text-xs text-white">{item.card}</h5>
-                              <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">{item.owner}</span>
-                            </div>
-                          </div>
-                          <span className={`text-[10px] font-mono font-bold ${isAdvantage ? 'text-emerald-400' : 'text-red-400'}`}>
-                            {isAdvantage ? '+' : ''}{(item.impact * 100).toFixed(1)}%
-                          </span>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-              )}
-
-            </m.div>
-          )}
-        </AnimatePresence>
-
       </div>
-
-    </m.div>
+    </div>
   )
 }
 
