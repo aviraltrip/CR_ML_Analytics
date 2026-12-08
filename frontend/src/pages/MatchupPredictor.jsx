@@ -8,6 +8,7 @@ import {
   Target,
   ChevronDown,
   ChevronUp,
+  ArrowLeftRight,
 } from 'lucide-react'
 import { usePost, useApi } from '../hooks/useApi'
 import { api } from '../services/api'
@@ -16,6 +17,7 @@ import { LoadingSpinner } from '../components/LoadingSpinner'
 import { ErrorDisplay } from '../components/ErrorDisplay'
 import { Panel } from '../components/ui/Panel'
 import { Button } from '../components/ui/Button'
+import { EmptyState } from '../components/ui/EmptyState'
 import { formatPercent, getCardRarity } from '../utils/constants'
 import { CardImage } from '../components/CardImage'
 
@@ -103,6 +105,15 @@ export function MatchupPredictor() {
     }
   }, [search, availableCardsList, handlePredict])
 
+  const handleSwapCorners = () => {
+    setDeck1(deck2)
+    setDeck2(deck1)
+    setDeck1Levels(deck2Levels)
+    setDeck2Levels(deck1Levels)
+    setTrophies1(trophies2)
+    setTrophies2(trophies1)
+  }
+
   const winPercentage = data ? Math.round(data.win_probability * 100) : 50
 
   return (
@@ -180,10 +191,20 @@ export function MatchupPredictor() {
           )}
         </Panel>
 
-        <div className="flex xl:flex-col items-center justify-center gap-2 py-2 xl:pt-24">
+        <div className="flex xl:flex-col items-center justify-center gap-2.5 py-2 xl:pt-24">
           <div className="flex items-center justify-center w-11 h-11 rounded-full bg-[#1a2234] border border-slate-700">
             <span className="font-display font-bold text-sm text-amber-400">VS</span>
           </div>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleSwapCorners}
+            aria-label="Swap Blue and Red corner decks"
+            title="Swap Corners"
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="xl:hidden">Swap</span>
+          </Button>
         </div>
 
         <Panel className="p-5 border-rose-500/25 space-y-4">
@@ -289,6 +310,14 @@ export function MatchupPredictor() {
 
       {/* Prediction Output */}
       <div className="space-y-5">
+        {!loading && !data && !error && (
+          <EmptyState
+            icon={Sword}
+            title="Ready to Predict Matchup"
+            description="Configure 8 cards in both corners, adjust trophies or card levels if needed, and click Predict Matchup."
+          />
+        )}
+
         {loading && (
           <Panel className="p-10">
             <LoadingSpinner message="Simulating deck counter-interactions and elixir pacing..." />
