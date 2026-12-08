@@ -41,6 +41,8 @@ const SORT_OPTIONS = [
 
 export function CardAnalysis() {
   const { data, loading, error, execute } = useApi(() => api.getCardStats())
+  const { data: allData } = useApi(() => api.getAllData())
+  const cardElixirMap = useMemo(() => allData?.card_elixir || {}, [allData])
   const [statusFilter, setStatusFilter] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState('win_rate_diff')
@@ -311,12 +313,16 @@ export function CardAnalysis() {
                     <CardImage
                       name={c.card}
                       rarity={rarity}
+                      elixir={cardElixirMap[c.card] ?? null}
                       className="h-24 w-16 mb-2.5"
                     />
 
                     <h4 className="font-semibold text-sm text-white truncate max-w-full">
                       {c.card}
                     </h4>
+                    <span className="text-[11px] text-slate-400 capitalize mt-0.5">
+                      {rarity}
+                    </span>
 
                     <span className={`mt-1.5 px-2 py-0.5 rounded text-[10px] font-semibold border ${colors.bg} ${colors.text} ${colors.border}`}>
                       {c.status}
