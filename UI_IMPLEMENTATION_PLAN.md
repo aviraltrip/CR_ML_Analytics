@@ -1,6 +1,6 @@
 # UI/UX Overhaul Implementation Plan — Clash Royale Deck Analytics
 
-> **Status:** Plan Only (Ready for Review & Execution)  
+> **Status:** Implemented (30 commits on `main`, verified with `npm run lint` and `npm run build`)  
 > **Scope:** Complete frontend audit, design system architecture, UX/accessibility overhaul, and prioritized implementation roadmap for `frontend/`.  
 > **Note on Tooling:** No external "Impeccable" skill/plugin is installed in this workspace environment; this plan applies Impeccable-aligned design principles—intentional typography, restrained semantic color, elimination of generic AI "UI slop," structural clarity, and verifiable UX improvements—grounded directly in the existing codebase.
 
