@@ -6,6 +6,8 @@ import {
   RotateCcw,
   Sword,
   Target,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 import { usePost, useApi } from '../hooks/useApi'
 import { api } from '../services/api'
@@ -47,6 +49,7 @@ export function MatchupPredictor() {
   const [deck2Levels, setDeck2Levels] = useState({})
   const [trophies1, setTrophies1] = useState(11500)
   const [trophies2, setTrophies2] = useState(11500)
+  const [showLevels, setShowLevels] = useState(false)
 
   const { data: allData } = useApi(() => api.getAllData())
   const { data, loading, error, execute } = usePost((payload) => api.predictMatchup(payload))
@@ -136,6 +139,45 @@ export function MatchupPredictor() {
               </span>
             </div>
           </div>
+
+          {deck1.length > 0 && (
+            <div className="pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowLevels((prev) => !prev)}
+                className="w-full flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+              >
+                <span>Card Levels (Blue)</span>
+                {showLevels ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+              </button>
+              {showLevels && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
+                  {deck1.map((card) => (
+                    <div key={card} className="p-2 rounded-md bg-[#1a2234] border border-slate-800">
+                      <label htmlFor={`d1-lvl-${card}`} className="block text-[10px] text-slate-300 truncate mb-1">
+                        {card}
+                      </label>
+                      <input
+                        id={`d1-lvl-${card}`}
+                        type="number"
+                        min="1"
+                        max="16"
+                        value={deck1Levels[card] ?? 11}
+                        onChange={(e) => {
+                          const val = Number(e.target.value)
+                          setDeck1Levels({
+                            ...deck1Levels,
+                            [card]: Number.isNaN(val) ? 11 : Math.max(1, Math.min(16, val)),
+                          })
+                        }}
+                        className="w-full bg-[#090d16] border border-slate-700/80 rounded px-1.5 py-1 text-xs font-mono text-white text-center tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </Panel>
 
         <div className="flex xl:flex-col items-center justify-center gap-2 py-2 xl:pt-24">
@@ -174,6 +216,45 @@ export function MatchupPredictor() {
               </span>
             </div>
           </div>
+
+          {deck2.length > 0 && (
+            <div className="pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowLevels((prev) => !prev)}
+                className="w-full flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
+              >
+                <span>Card Levels (Red)</span>
+                {showLevels ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+              </button>
+              {showLevels && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
+                  {deck2.map((card) => (
+                    <div key={card} className="p-2 rounded-md bg-[#1a2234] border border-slate-800">
+                      <label htmlFor={`d2-lvl-${card}`} className="block text-[10px] text-slate-300 truncate mb-1">
+                        {card}
+                      </label>
+                      <input
+                        id={`d2-lvl-${card}`}
+                        type="number"
+                        min="1"
+                        max="16"
+                        value={deck2Levels[card] ?? 11}
+                        onChange={(e) => {
+                          const val = Number(e.target.value)
+                          setDeck2Levels({
+                            ...deck2Levels,
+                            [card]: Number.isNaN(val) ? 11 : Math.max(1, Math.min(16, val)),
+                          })
+                        }}
+                        className="w-full bg-[#090d16] border border-slate-700/80 rounded px-1.5 py-1 text-xs font-mono text-white text-center tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </Panel>
       </div>
 
