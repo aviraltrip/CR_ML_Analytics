@@ -1,102 +1,263 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { m } from 'framer-motion'
-import { ArrowRight } from 'lucide-react'
+import {
+  Trophy,
+  BarChart3,
+  Sparkles,
+  ShieldCheck,
+  ArrowRight,
+  Layers,
+  Database,
+  BrainCircuit,
+} from 'lucide-react'
+import { useApi } from '../hooks/useApi'
+import { api } from '../services/api'
+import { Panel, SectionHeader } from '../components/ui/Panel'
+import { Badge } from '../components/ui/Badge'
+import { CardImage } from '../components/CardImage'
+import { formatPercent, getCardRarity, getMetaTier } from '../utils/constants'
 
-const DASHBOARD_SECTIONS = [
+const TOOLS = [
   {
     to: '/leaderboard',
     title: 'Deck Leaderboard',
-    image: '/mockups/leaderboard.jpg?v=3',
-    description: 'Explore statistically validated deck performance rankings using Wilson interval scoring to filter out low-sample flukes.'
+    icon: Trophy,
+    description: 'Wilson-score historical rankings and ML-simulated round-robin meta tiers.',
   },
   {
     to: '/cards',
     title: 'Card Analytics',
-    image: '/mockups/cards.jpg?v=3',
-    description: 'Inspect popularity Win Rate vs. Usage dynamics and meta ratings of all 123 Clash Royale cards.'
+    icon: BarChart3,
+    description: 'Usage vs. win-rate margin analysis across underrated, meta, and overrated cards.',
   },
   {
     to: '/evaluator',
     title: 'Deck Evaluator',
-    image: '/mockups/evaluator.jpg?v=3',
-    description: 'Build any custom deck and receive optimal single-card swap recommendations powered by our ML neural networks.'
+    icon: Sparkles,
+    description: 'Test any 8-card deck with custom card levels and Leave-One-Out swap suggestions.',
   },
   {
     to: '/matchup',
     title: 'Matchup Predictor',
-    image: '/mockups/matchup.jpg?v=3',
-    description: 'Predict win rate splits and analyze key counter-matching advantages between any two custom decks.'
-  }
+    icon: ShieldCheck,
+    description: 'Simulate head-to-head win probability, key advantages, and card threats.',
+  },
 ]
 
 export function Dashboard() {
+  const { data: health } = useApi(() => api.health())
+  const { data: metaData } = useApi(() => api.getAllData(5))
+  const { data: cardStatsData } = useApi(() => api.getCardStats())
+
+  const totalCards = useMemo(
+    () => (metaData?.card_elixir ? Object.keys(metaData.card_elixir).length : null),
+    [metaData]
+  )
+
+  const topDecks = useMemo(
+    () => (metaData?.leaderboard || []).slice(0, 3),
+    [metaData]
+  )
+
+  const topUnderrated = useMemo(() => {
+    const stats = cardStatsData?.card_stats || []
+    return [...stats]
+      .filter((c) => c.status === 'Underrated')
+      .sort((a, b) => b.win_rate_diff - a.win_rate_diff)
+      .slice(0, 4)
+  }, [cardStatsData])
 
   return (
-    <m.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="max-w-6xl mx-auto space-y-8 pt-2 pb-10"
-    >
-      
-      
-      <div className="space-y-3.5 text-center md:text-left max-w-3xl">
-        <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight font-display uppercase leading-tight">
-          Clash Royale <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">Analysis Engine</span>
-        </h2>
-        
-        <p className="text-slate-400 text-xs sm:text-sm leading-relaxed font-medium">
-          A collection of machine learning synergy utilities trained on thousands of competitive 1v1 ladder battles. Choose a tool below to optimize card combos, evaluate counter matchups, or review current rankings.
-        </p>
+    <div className="space-y-6">
+      {/* Header & Live Telemetry Strip */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            Meta &amp; Synergy Command Center
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-400 mt-1 leading-relaxed">
+            Competitive 1v1 ladder analytics powered by Wilson confidence scoring and level-adjusted ML matchup models.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <Panel className="px-3.5 py-2.5">
+            <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+              Meta Decks
+            </span>
+            <span className="block text-base font-bold font-mono text-white tabular-nums mt-0.5">
+              {metaData?.leaderboard ? metaData.leaderboard.length : '—'}
+            </span>
+          </Panel>
+
+          <Panel className="px-3.5 py-2.5">
+            <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              Cards
+            </span>
+            <span className="block text-base font-bold font-mono text-white tabular-nums mt-0.5">
+              {totalCards ?? '—'}
+            </span>
+          </Panel>
+
+          <Panel className="px-3.5 py-2.5">
+            <span className="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <BrainCircuit className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              Model
+            </span>
+            <span className="block text-xs font-semibold text-white mt-1">
+              {health ? (health.model_loaded ? 'Loaded' : 'Missing') : 'Checking'}
+            </span>
+          </Panel>
+        </div>
       </div>
 
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {DASHBOARD_SECTIONS.map((sec, idx) => (
-          <m.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.08, duration: 0.4 }}
-            key={sec.to}
-            className="flex"
-          >
+      {/* Tool Launchpad */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {TOOLS.map((tool) => {
+          const Icon = tool.icon
+          return (
             <Link
-              to={sec.to}
-              className="relative flex flex-col w-full rounded-2xl bg-[#0c1220]/50 border border-slate-800/80 hover:border-indigo-500/30 shadow-xl transition-all duration-300 ease-out hover:-translate-y-1.5 hover:scale-[1.01] transform-gpu will-change-transform group overflow-hidden"
+              key={tool.to}
+              to={tool.to}
+              className="group rounded-xl border border-slate-800/80 bg-[#111827] hover:border-indigo-500/40 hover:bg-[#151e30] p-4 flex flex-col justify-between gap-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
-              
-              <div className="aspect-[16/10] w-full overflow-hidden bg-slate-950/40 relative border-b border-slate-800/40">
-                <img 
-                  src={sec.image} 
-                  alt={sec.title} 
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out transform-gpu" 
-                />
-              </div>
-
-              
-              <div className="p-5 flex-1 flex flex-col justify-between gap-5">
-                <div className="space-y-3">
-                  
-                  <h3 className="text-xs font-black text-white uppercase tracking-tight group-hover:text-indigo-400 transition-colors">
-                    {sec.title}
-                  </h3>
-
-                  
-                  <p className="text-[11px] text-slate-400 leading-relaxed font-medium">
-                    {sec.description}
-                  </p>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="w-9 h-9 rounded-lg bg-[#1a2234] border border-slate-700/70 flex items-center justify-center text-indigo-400">
+                    <Icon className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
                 </div>
-
-                
-                <div className="flex justify-end items-center pt-1">
-                  <ArrowRight className="w-4 h-4 transition-all duration-300 group-hover:translate-x-1 text-slate-500 group-hover:text-indigo-400" />
-                </div>
+                <h3 className="text-sm font-semibold text-white">{tool.title}</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">{tool.description}</p>
               </div>
             </Link>
-          </m.div>
-        ))}
+          )
+        })}
       </div>
-    </m.div>
+
+      {/* Live Meta Snapshots */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Panel className="p-5 space-y-4">
+          <SectionHeader
+            icon={Trophy}
+            title="Top Meta Decks"
+            subtitle="Highest Wilson-score decks in current ladder data"
+            action={
+              <Link
+                to="/leaderboard"
+                className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1"
+              >
+                View all <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            }
+          />
+
+          {topDecks.length > 0 ? (
+            <div className="space-y-3">
+              {topDecks.map((deckRow) => {
+                const cards = deckRow.deck ? deckRow.deck.split(',') : []
+                const tier = getMetaTier(deckRow.Rank)
+                return (
+                  <div
+                    key={deckRow.deck}
+                    className="p-3 rounded-lg bg-[#1a2234] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono font-bold text-sm text-indigo-400 tabular-nums w-7">
+                        #{deckRow.Rank}
+                      </span>
+                      <div className="flex -space-x-1.5">
+                        {cards.slice(0, 4).map((card) => (
+                          <CardImage
+                            key={card}
+                            name={card}
+                            rarity={getCardRarity(card)}
+                            className="h-10 w-7"
+                          />
+                        ))}
+                      </div>
+                      <Badge variant={tier.variant}>{tier.name}</Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-4 text-xs">
+                      <div className="text-right">
+                        <span className="font-mono font-semibold text-white tabular-nums">
+                          {formatPercent(deckRow.win_rate)}
+                        </span>
+                        <span className="block text-[11px] text-slate-400 tabular-nums">
+                          {deckRow.matches_played} games
+                        </span>
+                      </div>
+                      <Link
+                        to={`/evaluator?deck=${encodeURIComponent(deckRow.deck)}`}
+                        className="px-2.5 py-1.5 rounded-md bg-[#111827] border border-slate-700 text-xs font-medium text-slate-200 hover:text-white hover:border-indigo-500/50 transition-colors"
+                      >
+                        Evaluate
+                      </Link>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400 py-6 text-center">
+              Connect the API server to view live top meta decks.
+            </p>
+          )}
+        </Panel>
+
+        <Panel className="p-5 space-y-4">
+          <SectionHeader
+            icon={BarChart3}
+            title="Top Underrated Cards"
+            subtitle="High win-rate margin with lower ladder usage"
+            action={
+              <Link
+                to="/cards"
+                className="text-xs font-semibold text-indigo-400 hover:text-indigo-300 inline-flex items-center gap-1"
+              >
+                Explore cards <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            }
+          />
+
+          {topUnderrated.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {topUnderrated.map((card) => (
+                <div
+                  key={card.card}
+                  className="p-3 rounded-lg bg-[#1a2234] border border-slate-800 flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CardImage
+                      name={card.card}
+                      rarity={getCardRarity(card.card)}
+                      className="h-11 w-8 flex-shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-white truncate">{card.card}</p>
+                      <p className="text-[11px] text-slate-400 tabular-nums">
+                        {formatPercent(card.popularity)} usage
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-mono font-semibold text-emerald-400 tabular-nums flex-shrink-0">
+                    +{formatPercent(card.win_rate_diff)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-slate-400 py-6 text-center">
+              Connect the API server to view live card performance.
+            </p>
+          )}
+        </Panel>
+      </div>
+    </div>
   )
 }
 
