@@ -84,9 +84,9 @@ export function DeckSelector({
                   onClick={() => removeCard(card)}
                   aria-label={`Remove ${card} from deck`}
                   title={`Remove ${card}`}
-                  className="absolute inset-0 bg-slate-950/75 rounded-lg opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity flex items-center justify-center border border-rose-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  className="absolute -top-1.5 -right-1.5 z-20 w-5 h-5 rounded-full bg-rose-600 text-white border border-rose-300/70 flex items-center justify-center shadow-sm hover:bg-rose-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 >
-                  <X className="w-5 h-5 text-rose-400" aria-hidden="true" />
+                  <X className="w-3 h-3" aria-hidden="true" />
                 </button>
               </div>
             )
