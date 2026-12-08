@@ -9,6 +9,8 @@ import {
   ShieldCheck,
   Search,
   X,
+  Copy,
+  Check,
 } from 'lucide-react'
 import { CardImage } from '../components/CardImage'
 import { LoadingSpinner } from '../components/LoadingSpinner'
@@ -40,6 +42,15 @@ export function Leaderboard() {
   const [activeTab, setActiveTab] = useState('historical')
   const [searchQuery, setSearchQuery] = useState('')
   const [archetypeFilter, setArchetypeFilter] = useState('All')
+  const [copiedDeck, setCopiedDeck] = useState(null)
+
+  const handleCopyDeck = (deckString) => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(deckString)
+      setCopiedDeck(deckString)
+      setTimeout(() => setCopiedDeck((prev) => (prev === deckString ? null : prev)), 1800)
+    }
+  }
 
   const { data: allData } = useApi(() => api.getAllData())
   const cardElixirMap = useMemo(() => allData?.card_elixir || {}, [allData])
@@ -234,28 +245,52 @@ export function Leaderboard() {
                       key={card}
                       name={card}
                       rarity={getCardRarity(card)}
+                      elixir={cardElixirMap[card] ?? null}
                       className="h-16 w-12"
                     />
                   ))}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-800/80 pt-3">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => navigate(`/evaluator?deck=${encodeURIComponent(row.deck)}`)}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
-                    Evaluate
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => navigate(`/matchup?deck1=${encodeURIComponent(row.deck)}`)}
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-                    Compare
-                  </Button>
+                <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+                  <span className="text-xs text-slate-400 font-mono tabular-nums">
+                    Avg Elixir: <strong className="text-slate-200">{elixirCost.toFixed(1)}</strong>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleCopyDeck(row.deck)}
+                      aria-label="Copy deck list"
+                    >
+                      {copiedDeck === row.deck ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                          <span className="text-emerald-400">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          Copy
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => navigate(`/evaluator?deck=${encodeURIComponent(row.deck)}`)}
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+                      Evaluate
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => navigate(`/matchup?deck1=${encodeURIComponent(row.deck)}`)}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+                      Compare
+                    </Button>
+                  </div>
                 </div>
               </Panel>
             )
