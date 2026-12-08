@@ -2,25 +2,24 @@ import React from 'react'
 import { Loader2 } from 'lucide-react'
 
 const SIZE_CLASSES = {
-  sm: 'w-5 h-5 border-2',
-  md: 'w-10 h-10 border-[3px]',
-  lg: 'w-16 h-16 border-4',
+  sm: 'w-5 h-5',
+  md: 'w-8 h-8',
+  lg: 'w-12 h-12',
 }
 
-export function LoadingSpinner({ message = 'Loading intelligence...', size = 'md' }) {
-
+export function LoadingSpinner({ message = 'Loading data...', size = 'md' }) {
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-      
-      <div className="relative">
-        <div className="absolute inset-0 rounded-full bg-indigo-500/10 blur-xl"></div>
-        <Loader2 className={`animate-spin text-indigo-500 relative z-10 ${
-          size === 'sm' ? 'w-5 h-5' : size === 'lg' ? 'w-16 h-16' : 'w-10 h-10'
-        }`} />
-      </div>
-
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center justify-center py-12 px-4 text-center"
+    >
+      <Loader2
+        className={`animate-spin text-indigo-400 ${SIZE_CLASSES[size] || SIZE_CLASSES.md}`}
+        aria-hidden="true"
+      />
       {message && (
-        <p className="mt-4 text-xs font-bold uppercase tracking-widest text-slate-400 animate-pulse">
+        <p className="mt-3 text-xs font-medium text-slate-400">
           {message}
         </p>
       )}
