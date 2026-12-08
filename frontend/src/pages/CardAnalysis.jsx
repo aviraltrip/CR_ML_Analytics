@@ -1,5 +1,5 @@
 import React, { useState, useMemo, lazy, Suspense } from 'react'
-import { Grid, List, BarChart3, TrendingUp, Search, X } from 'lucide-react'
+import { SquaresFour, Rows, ChartBar, TrendUp, TrendDown, MagnifyingGlass, X } from '@phosphor-icons/react'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { ErrorDisplay } from '../components/ErrorDisplay'
 import { DataTable } from '../components/DataTable'
@@ -188,7 +188,7 @@ export function CardAnalysis() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative flex-1 sm:flex-initial sm:w-52">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <MagnifyingGlass weight="duotone" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               aria-label="Search cards"
@@ -241,7 +241,7 @@ export function CardAnalysis() {
                 viewMode === 'grid' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Grid className="w-4 h-4" aria-hidden="true" />
+              <SquaresFour weight="duotone" className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -252,7 +252,7 @@ export function CardAnalysis() {
                 viewMode === 'table' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
-              <List className="w-4 h-4" aria-hidden="true" />
+              <Rows weight="duotone" className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -263,7 +263,7 @@ export function CardAnalysis() {
           {shouldSplit ? (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <Panel className="p-5 space-y-3">
-                <SectionHeader icon={TrendingUp} title="Top 15 Overperforming Cards" />
+                <SectionHeader icon={(props) => <TrendUp weight="duotone" {...props} />} title="Top 15 Overperforming Cards" />
                 <div className="rounded-lg border border-slate-800 bg-[#090d16] p-2">
                   <Suspense fallback={<div className="h-[380px] flex items-center justify-center text-slate-400 text-xs">Loading chart...</div>}>
                     <CardPerformanceChart chartData={overperformingData} height={380} />
@@ -272,7 +272,7 @@ export function CardAnalysis() {
               </Panel>
 
               <Panel className="p-5 space-y-3">
-                <SectionHeader icon={TrendingUp} title="Top 15 Underperforming Cards" />
+                <SectionHeader icon={(props) => <TrendDown weight="duotone" {...props} />} title="Top 15 Underperforming Cards" />
                 <div className="rounded-lg border border-slate-800 bg-[#090d16] p-2">
                   <Suspense fallback={<div className="h-[380px] flex items-center justify-center text-slate-400 text-xs">Loading chart...</div>}>
                     <CardPerformanceChart chartData={underperformingData} height={380} />
@@ -282,7 +282,7 @@ export function CardAnalysis() {
             </div>
           ) : (
             <Panel className="p-5 space-y-3">
-              <SectionHeader icon={BarChart3} title="Win Rate Margin vs 50% Baseline" />
+              <SectionHeader icon={(props) => <ChartBar weight="duotone" {...props} />} title="Win Rate Margin vs 50% Baseline" />
               <div className="max-h-[520px] overflow-y-auto tactical-scroll rounded-lg border border-slate-800 bg-[#090d16] p-2">
                 <Suspense fallback={<div className="h-64 flex items-center justify-center text-slate-400 text-xs">Loading chart...</div>}>
                   <CardPerformanceChart chartData={singleChartData} height={Math.max(singleChartData.length * 26, 280)} />
@@ -423,7 +423,7 @@ export function CardAnalysis() {
         </div>
       ) : (
         <EmptyState
-          icon={BarChart3}
+          icon={(props) => <ChartBar weight="duotone" {...props} />}
           title="No Cards Match Criteria"
           description="Try clearing your search query or switching to a different status filter."
           action={

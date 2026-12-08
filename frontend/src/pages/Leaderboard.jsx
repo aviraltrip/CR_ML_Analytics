@@ -1,17 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Trophy,
-  BrainCircuit,
-  Sparkles,
+  Cpu,
   Info,
-  ShieldAlert,
-  ShieldCheck,
-  Search,
+  WarningOctagon,
+  MagnifyingGlass,
   X,
-  Copy,
+  CopySimple,
   Check,
-} from 'lucide-react'
+} from '@phosphor-icons/react'
+import { CrownEmblemIcon, DeckHandIcon, CrossedSwordsIcon, ElixirDropIcon } from '../components/icons/RoyaleIcons'
 import { CardImage } from '../components/CardImage'
 import { LoadingSpinner } from '../components/LoadingSpinner'
 import { ErrorDisplay } from '../components/ErrorDisplay'
@@ -30,8 +28,8 @@ import {
 } from '../utils/constants'
 
 const TAB_OPTIONS = [
-  { value: 'historical', label: 'Historical (Wilson)', icon: Trophy },
-  { value: 'ml', label: 'ML-Predicted (Synergy)', icon: BrainCircuit },
+  { value: 'historical', label: 'Historical (Wilson)', icon: CrownEmblemIcon },
+  { value: 'ml', label: 'ML-Predicted (Synergy)', icon: (props) => <Cpu weight="duotone" {...props} /> },
 ]
 
 const ARCHETYPES = ['All', 'Fast Cycle', 'Fast Control', 'Midrange Control', 'Heavy Beatdown']
@@ -115,7 +113,7 @@ export function Leaderboard() {
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 sm:flex-initial sm:w-56">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <MagnifyingGlass weight="duotone" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
             <input
               type="text"
               aria-label="Filter decks by card name"
@@ -253,7 +251,8 @@ export function Leaderboard() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-                  <span className="text-xs text-slate-400 font-mono tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-mono tabular-nums">
+                    <ElixirDropIcon className="w-3.5 h-3.5 text-fuchsia-400" />
                     Avg Elixir: <strong className="text-slate-200">{elixirCost.toFixed(1)}</strong>
                   </span>
                   <div className="flex items-center gap-2">
@@ -265,12 +264,12 @@ export function Leaderboard() {
                     >
                       {copiedDeck === row.deck ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                          <Check weight="bold" className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                           <span className="text-emerald-400">Copied</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                          <CopySimple weight="duotone" className="w-3.5 h-3.5" aria-hidden="true" />
                           Copy
                         </>
                       )}
@@ -280,7 +279,7 @@ export function Leaderboard() {
                       size="sm"
                       onClick={() => navigate(`/evaluator?deck=${encodeURIComponent(row.deck)}`)}
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-400" aria-hidden="true" />
+                      <DeckHandIcon className="w-3.5 h-3.5 text-indigo-400" />
                       Evaluate
                     </Button>
                     <Button
@@ -288,7 +287,7 @@ export function Leaderboard() {
                       size="sm"
                       onClick={() => navigate(`/matchup?deck1=${encodeURIComponent(row.deck)}`)}
                     >
-                      <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+                      <CrossedSwordsIcon className="w-3.5 h-3.5 text-cyan-400" />
                       Compare
                     </Button>
                   </div>
@@ -301,7 +300,7 @@ export function Leaderboard() {
 
       {!isLoading && !activeError && filteredRows.length === 0 && (
         <EmptyState
-          icon={ShieldAlert}
+          icon={(props) => <WarningOctagon weight="duotone" {...props} />}
           title="No Decks Match Filters"
           description={`No decks found with at least ${minGames} matches matching your current search and archetype filters.`}
           action={

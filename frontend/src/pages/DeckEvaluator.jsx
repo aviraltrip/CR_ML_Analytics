@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
-  Sparkles,
-  Gauge,
-  RotateCcw,
-  Wand2,
-  Trophy,
-} from 'lucide-react'
+  SlidersHorizontal,
+  ArrowCounterClockwise,
+  Play,
+} from '@phosphor-icons/react'
+import { CrownEmblemIcon, DeckHandIcon, ElixirDropIcon } from '../components/icons/RoyaleIcons'
 import { useApi, usePost } from '../hooks/useApi'
 import { api } from '../services/api'
 import { DeckSelector } from '../components/DeckSelector'
@@ -126,7 +125,7 @@ export function DeckEvaluator() {
         {cards.length > 0 && (
           <Panel className="p-5 space-y-4">
             <SectionHeader
-              icon={Gauge}
+              icon={(props) => <SlidersHorizontal weight="duotone" {...props} />}
               title="Card Levels"
               subtitle="Adjust levels (1–16) to account for ladder level differences."
               action={
@@ -192,7 +191,7 @@ export function DeckEvaluator() {
             disabled={cards.length !== 8 || loading}
             className="flex-1"
           >
-            <Wand2 className="w-4 h-4" aria-hidden="true" />
+            <Play weight="fill" className="w-4 h-4" aria-hidden="true" />
             Evaluate Synergy
           </Button>
 
@@ -206,7 +205,7 @@ export function DeckEvaluator() {
             aria-label="Reset deck to default"
             title="Reset Deck"
           >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            <ArrowCounterClockwise weight="bold" className="w-4 h-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
@@ -215,7 +214,7 @@ export function DeckEvaluator() {
       <div className="space-y-5">
         {!loading && !data && !error && (
           <EmptyState
-            icon={Sparkles}
+            icon={DeckHandIcon}
             title="Ready for Simulation"
             description="Build an 8-card deck and click Evaluate Synergy to run a simulated round-robin against competitive meta decks."
           />
@@ -234,7 +233,7 @@ export function DeckEvaluator() {
             {data.found_in_history && (
               <Panel className="p-4 border-amber-500/30 flex items-start gap-3">
                 <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 flex items-center justify-center flex-shrink-0">
-                  <Trophy className="w-4 h-4" aria-hidden="true" />
+                  <CrownEmblemIcon className="w-4 h-4" />
                 </div>
                 <div className="space-y-0.5">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-amber-400">
@@ -290,7 +289,10 @@ export function DeckEvaluator() {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 tabular-nums">
                 <div className="p-3 bg-[#1a2234] rounded-lg border border-slate-800 text-center">
-                  <span className="text-[11px] text-slate-400 block">Avg Elixir</span>
+                  <span className="text-[11px] text-slate-400 inline-flex items-center justify-center gap-1">
+                    <ElixirDropIcon className="w-3 h-3 text-fuchsia-400" />
+                    Avg Elixir
+                  </span>
                   <span className="text-base font-bold text-white font-mono mt-0.5 block">
                     {liveStats.aec.toFixed(1)}
                   </span>

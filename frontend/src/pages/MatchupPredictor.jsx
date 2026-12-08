@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
-  Zap,
-  AlertTriangle,
-  RotateCcw,
-  Sword,
-  Target,
-  ChevronDown,
-  ChevronUp,
-  ArrowLeftRight,
-} from 'lucide-react'
+  Lightning,
+  Warning,
+  ArrowCounterClockwise,
+  Crosshair,
+  CaretDown,
+  CaretUp,
+  ArrowsLeftRight,
+} from '@phosphor-icons/react'
+import { CrossedSwordsIcon } from '../components/icons/RoyaleIcons'
 import { usePost, useApi } from '../hooks/useApi'
 import { api } from '../services/api'
 import { DeckSelector } from '../components/DeckSelector'
@@ -159,7 +159,7 @@ export function MatchupPredictor() {
                 className="w-full flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
               >
                 <span>Card Levels (Blue)</span>
-                {showLevels ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+                {showLevels ? <CaretUp weight="bold" className="w-4 h-4" aria-hidden="true" /> : <CaretDown weight="bold" className="w-4 h-4" aria-hidden="true" />}
               </button>
               {showLevels && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
@@ -202,7 +202,7 @@ export function MatchupPredictor() {
             aria-label="Swap Blue and Red corner decks"
             title="Swap Corners"
           >
-            <ArrowLeftRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ArrowsLeftRight weight="bold" className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="xl:hidden">Swap</span>
           </Button>
         </div>
@@ -246,7 +246,7 @@ export function MatchupPredictor() {
                 className="w-full flex items-center justify-between text-xs font-semibold text-slate-300 hover:text-white py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded"
               >
                 <span>Card Levels (Red)</span>
-                {showLevels ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+                {showLevels ? <CaretUp weight="bold" className="w-4 h-4" aria-hidden="true" /> : <CaretDown weight="bold" className="w-4 h-4" aria-hidden="true" />}
               </button>
               {showLevels && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5">
@@ -288,7 +288,7 @@ export function MatchupPredictor() {
           disabled={deck1.length !== 8 || deck2.length !== 8 || loading}
           className="flex-1"
         >
-          <Sword className="w-4 h-4" aria-hidden="true" />
+          <CrossedSwordsIcon className="w-4 h-4" />
           Predict Matchup
         </Button>
 
@@ -304,7 +304,7 @@ export function MatchupPredictor() {
           aria-label="Reset both decks"
           title="Reset Decks"
         >
-          <RotateCcw className="w-4 h-4" aria-hidden="true" />
+          <ArrowCounterClockwise weight="bold" className="w-4 h-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -312,7 +312,7 @@ export function MatchupPredictor() {
       <div className="space-y-5">
         {!loading && !data && !error && (
           <EmptyState
-            icon={Sword}
+            icon={CrossedSwordsIcon}
             title="Ready to Predict Matchup"
             description="Configure 8 cards in both corners, adjust trophies or card levels if needed, and click Predict Matchup."
           />
@@ -349,7 +349,7 @@ export function MatchupPredictor() {
               </div>
 
               <div className="flex items-center gap-2 pt-1">
-                <Zap className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+                <Lightning weight="duotone" className="w-4 h-4 text-indigo-400" aria-hidden="true" />
                 <span className="text-xs text-slate-300">
                   Matchup Verdict: <strong className="text-white uppercase">{data.verdict}</strong>
                 </span>
@@ -359,7 +359,7 @@ export function MatchupPredictor() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Panel className="p-5 border-emerald-500/20 space-y-3">
                 <h4 className="text-xs font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
-                  <Target className="w-4 h-4" aria-hidden="true" />
+                  <Crosshair weight="duotone" className="w-4 h-4" aria-hidden="true" />
                   Matchup Advantages
                 </h4>
 
@@ -387,7 +387,7 @@ export function MatchupPredictor() {
 
               <Panel className="p-5 border-rose-500/20 space-y-3">
                 <h4 className="text-xs font-semibold text-rose-400 uppercase tracking-wider flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                  <Warning weight="duotone" className="w-4 h-4" aria-hidden="true" />
                   Matchup Threats
                 </h4>
 
